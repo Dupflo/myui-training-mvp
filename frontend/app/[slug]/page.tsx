@@ -4,12 +4,6 @@ import { fetchCMS } from "@/utils/fetchers"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-const priceFormatter = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-})
-
 export default async function NotionPage({
   params,
 }: {
@@ -25,8 +19,6 @@ export default async function NotionPage({
   if (!page.content) notFound()
 
   const program = page.program
-  const price = Number(program?.price)
-  const priceLabel = Number.isFinite(price) ? priceFormatter.format(price) : null
 
   return (
     <section>
@@ -75,7 +67,7 @@ export default async function NotionPage({
                 size="lg"
                 className="w-full bg-white font-semibold text-slate-900 shadow hover:bg-slate-100"
               >
-                Je rejoins {priceLabel ? `— ${priceLabel}` : "la formation"}
+                Je rejoins la formation
               </Button>
             </Link>
           </div>

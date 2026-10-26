@@ -19,6 +19,12 @@ export default async function NotionPage({
   if (!page.content) notFound()
 
   const program = page.program
+  // Si la page propose un appel (Calendly), le paiement est envoyé par le
+  // formateur après l'appel : la barre renvoie vers la réservation, pas vers
+  // le checkout.
+  const callUrl = JSON.stringify(page.content.content).match(
+    /https:\/\/calendly\.com\/[^"\\]+/
+  )?.[0]
 
   return (
     <section>
@@ -51,14 +57,14 @@ export default async function NotionPage({
         </article>
       </div>
 
-      {program?.documentId && (
+      {(callUrl || program?.documentId) && (
         <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-800 bg-slate-900/95 px-4 py-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
             <p className="hidden font-semibold text-white sm:block">
-              {program.title}
+              {program?.title}
             </p>
             <Link
-              href={`/checkout/${program.documentId}`}
+              href={callUrl ?? `/checkout/${program.documentId}`}
               className="w-full sm:w-auto"
             >
               {/* couleur explicite : le variant "default" est un bleu nuit,
@@ -67,7 +73,7 @@ export default async function NotionPage({
                 size="lg"
                 className="w-full bg-white font-semibold text-slate-900 shadow hover:bg-slate-100"
               >
-                Je rejoins la formation
+                {callUrl ? "Je réserve un appel" : "Je rejoins la formation"}
               </Button>
             </Link>
           </div>

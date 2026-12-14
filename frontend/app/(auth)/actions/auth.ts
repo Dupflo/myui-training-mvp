@@ -143,51 +143,105 @@ export async function getCurrentUser() {
   }
 }
 
-export async function changeUserPassword(user, formData) {
+/**
+ * Marque le compte comme ayant un mot de passe choisi par l'utilisateur et
+ * efface le mot de passe temporaire. Sans ça l'utilisateur est renvoyé en
+ * boucle sur /set-password par le layout des trainings.
+ */
+async function markPasswordAsCreated(userId: number | string, token: string) {
+  const res = await fetch(`${STRAPI_URL}/users/${userId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      // Le champ Strapi s'appelle bien `temp_password` (et non `tempPassword`)
+      temp_password: "",
+      createdPassword: true,
+    }),
+  })
+
+  if (!res.ok) {
+    console.error(
+      "markPasswordAsCreated failed",
+      userId,
+      res.status,
+      await res.text()
+    )
+    return false
+  }
+
+  return true
+}
+
+export async function changeUserPassword(user, formData: FormData) {
   const cookiesList = await cookies()
   const token = cookiesList.get("token")?.value
 
   if (!token) {
-    return null
+    return { error: "Votre session a expiré, veuillez vous reconnecter." }
+  }
+
+  const password = formData.get("password")
+
+  if (typeof password !== "string" || password.length < 6) {
+    return { error: "Le mot de passe doit contenir au moins 6 caractères." }
   }
 
   try {
     const response = await fetch(`${STRAPI_URL}/auth/change-password`, {
-      method: 'POST',
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        "currentPassword": user.temp_password,
-        "password": formData.get("password"),
-        "passwordConfirmation": formData.get("password"),
-      })
+        currentPassword: user.temp_password,
+        password,
+        passwordConfirmation: password,
+      }),
     })
-
-    await response.json()
 
     if (!response.ok) {
-      return null
+      const body = await response.json().catch(() => null)
+      console.error("change-password failed", response.status, body)
+
+      // Le mot de passe temporaire ne correspond plus : le compte a déjà un
+      // mot de passe défini par l'utilisateur (reset oublié, ancien parcours).
+      // On débloque le compte plutôt que de le laisser tourner en boucle.
+      if (response.status === 400) {
+        const healed = await markPasswordAsCreated(user.id, token)
+        if (healed) {
+          return {
+            success: true,
+            notice:
+              "Un mot de passe est déjà associé à ce compte : connectez-vous avec celui-ci, ou demandez un lien de réinitialisation.",
+          }
+        }
+      }
+
+      return {
+        error:
+          "Impossible d'enregistrer ce mot de passe. Réessayez, ou contactez contact@myui-training.com.",
+      }
     }
 
-    const res = await fetch(`${STRAPI_URL}/users/${user.id}`, {
-      method: 'PUT',
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        "tempPassword": '',
-        "createdPassword": true,
-      })
-    })
+    const updated = await markPasswordAsCreated(user.id, token)
 
-    const updatedUser = await res.json()
-    return updatedUser
+    if (!updated) {
+      return {
+        error:
+          "Votre mot de passe a bien été modifié mais votre compte n'a pas pu être activé. Contactez contact@myui-training.com.",
+      }
+    }
+
+    return { success: true }
   } catch (error) {
-    console.error("Error fetching user:", error)
-    return null
+    console.error("changeUserPassword error:", error)
+    return {
+      error: "Une erreur est survenue. Réessayez dans quelques instants.",
+    }
   }
 }
 
@@ -277,18 +331,23 @@ export async function sendResetPasswordLink(_: unknown, formData: FormData) {
     })
 
     if (!response.ok) {
-      throw new Error("Failed to send reset link")
+      console.error(
+        "forgot-password failed",
+        response.status,
+        await response.text()
+      )
+      return {
+        error:
+          "L'envoi du lien a échoué. Réessayez, ou contactez contact@myui-training.com.",
+      }
     }
 
-    if (response.ok) {
-      return { success: true }
-    } else {
-
-      return { error: "Erreur lors de l'authentification" }
-    }
+    return { success: true }
   } catch (error) {
-    console.error("Error fetching user:", error)
-    return null
+    console.error("sendResetPasswordLink error:", error)
+    return {
+      error: "Une erreur est survenue. Réessayez dans quelques instants.",
+    }
   }
 }
 
@@ -318,7 +377,7 @@ export async function resetPasswordAndSignIn(_: unknown, formData: FormData) {
     if (response.ok) {
       const cookiesList = await cookies()
       const data = await response.json()
-      const { jwt } = data
+      const { jwt, user } = data
 
       // Stocker le JWT dans un cookie HttpOnly
       cookiesList.set("token", jwt, {
@@ -328,14 +387,30 @@ export async function resetPasswordAndSignIn(_: unknown, formData: FormData) {
         path: "/",
       })
 
+      // L'utilisateur vient de choisir son mot de passe : sans ça il reste à
+      // `createdPassword: false` et le layout des trainings le renvoie
+      // indéfiniment sur /set-password, où le mot de passe temporaire n'est
+      // plus valide.
+      if (user?.id) {
+        await markPasswordAsCreated(user.id, jwt)
+      }
+
       return { success: true }
     } else {
-      const error = await response.json()
-      return error
+      const body = await response.json().catch(() => null)
+      console.error("reset-password failed", response.status, body)
+      return {
+        error:
+          body?.error?.message === "Incorrect code provided"
+            ? "Ce lien de réinitialisation n'est plus valide. Demandez-en un nouveau."
+            : "Impossible de réinitialiser le mot de passe. Demandez un nouveau lien, ou contactez contact@myui-training.com.",
+      }
     }
   } catch (error) {
-    console.error("Error fetching user:", error)
-    return null
+    console.error("resetPasswordAndSignIn error:", error)
+    return {
+      error: "Une erreur est survenue. Réessayez dans quelques instants.",
+    }
   }
 }
 

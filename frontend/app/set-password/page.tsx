@@ -17,5 +17,5 @@ export default async function SetPasswordPage({
       redirect(redirectTo)
     } else redirect("/app")
   }
-  return <SetPasswordPageClient user={user} />
+  return <SetPasswordPageClient />
 }

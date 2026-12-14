@@ -1,11 +1,8 @@
-import { SearchParams } from "next/dist/server/request/search-params"
-import AutosigninClient from "./autosigninclient"
+import { redirect } from "next/navigation"
 
-export default async function AutosigninPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>
-}) {
-  const { email } = await searchParams
-  return <AutosigninClient email={(email as string).toLowerCase()} />
+// L'ancienne connexion automatique par e-mail (/autosignin?email=…) permettait
+// d'entrer dans le compte de n'importe quel client : elle est supprimée.
+// Les liens déjà envoyés mènent désormais à la page de connexion.
+export default function AutosigninPage() {
+  redirect("/login")
 }

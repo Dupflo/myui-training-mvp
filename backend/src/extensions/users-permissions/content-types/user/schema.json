@@ -90,7 +90,8 @@
       "default": false
     },
     "temp_password": {
-      "type": "string"
+      "type": "string",
+      "private": true
     }
   }
 }

@@ -15,13 +15,13 @@ type SetPasswordState = {
   success?: boolean
 } | null
 
-export default function SetPasswordPageClient({ user }) {
+export default function SetPasswordPageClient() {
   const router = useRouter()
   const [state, formAction, pending] = useActionState<
     SetPasswordState,
     FormData
   >(async (_, formData) => {
-    const result = (await changeUserPassword(user, formData)) as SetPasswordState
+    const result = (await changeUserPassword(null, formData)) as SetPasswordState
     if (result?.success) router.refresh()
     return result
   }, null)

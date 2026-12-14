@@ -9,15 +9,22 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useActionState } from "react"
 
+type SetPasswordState = {
+  error?: string
+  notice?: string
+  success?: boolean
+} | null
+
 export default function SetPasswordPageClient({ user }) {
   const router = useRouter()
-  const [, formAction] = useActionState(
-    async (state: void, formData: FormData) => {
-      await changeUserPassword(user, formData)
-      router.refresh()
-    },
-    {}
-  )
+  const [state, formAction, pending] = useActionState<
+    SetPasswordState,
+    FormData
+  >(async (_, formData) => {
+    const result = (await changeUserPassword(user, formData)) as SetPasswordState
+    if (result?.success) router.refresh()
+    return result
+  }, null)
 
   return (
     <main className="flex flex-col h-screen ">
@@ -61,9 +68,16 @@ export default function SetPasswordPageClient({ user }) {
               type="submit"
               className="w-full uppercase font-semibold"
               size="lg"
+              disabled={pending}
             >
-              Valider mon mot de passe
+              {pending ? "Patientez..." : "Valider mon mot de passe"}
             </Button>
+            {state?.error && (
+              <p className="text-sm text-red-500">{state.error}</p>
+            )}
+            {state?.notice && (
+              <p className="text-sm text-muted-foreground">{state.notice}</p>
+            )}
           </form>
         </FadeIn>
       </FadeInStagger>

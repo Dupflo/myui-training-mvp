@@ -7,7 +7,8 @@ const ESPACE = "https://app.kd-training.com";
 const CONNEXION = `${ESPACE}/connexion`;
 const KD_RINGS_COMMANDE = "https://learn.kd-training.com/kd-rings/commande";
 const KD_HANDSTAND = "https://learn.kd-training.com/kd-handstand";
-const SITE = "https://kd-training.com";
+// Espace KD Training sur Teachuno (catalogue des formations, pages légales)
+const SITE = "https://learn.kd-training.com";
 
 const nextConfig: NextConfig = {
   images: {
@@ -43,9 +44,9 @@ const nextConfig: NextConfig = {
       { source: "/kd-handstand", destination: KD_HANDSTAND, permanent: false },
       { source: "/checkout/:id*", destination: KD_RINGS_COMMANDE, permanent: false },
       // Pages publiques
-      { source: "/mentions-legales", destination: `${SITE}/mentions-legales/`, permanent: false },
+      { source: "/mentions-legales", destination: `${SITE}/mentions-legales`, permanent: false },
       { source: "/", destination: SITE, permanent: false },
-      // Tout le reste (hors /api, fichiers de Next, fichiers statiques et page /kd-rings) : le site de KD Training
+      // Tout le reste (hors /api, fichiers de Next, fichiers statiques et page /kd-rings) : l'espace KD Training sur Teachuno
       { source: "/:path((?!api/|_next/|kd-rings$|.*\\.[a-zA-Z0-9]+$).+)", destination: SITE, permanent: false },
     ];
   },

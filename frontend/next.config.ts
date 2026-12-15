@@ -1,11 +1,11 @@
 import type { NextConfig } from "next";
 
 // Bascule de KD Training vers Teachuno (déc. 2026) : toutes les pages de MYUI renvoient vers leur équivalent.
-// Les ventes et les connexions se font désormais sur Teachuno ; aucune page de MYUI ne reste accessible (hors /api et /_next).
+// Les ventes et les connexions se font désormais sur Teachuno ; seule la page /kd-rings reste servie par MYUI, ses achats partent sur Teachuno.
 // Redirections temporaires (307) pendant la bascule : un retour arrière reste possible sans cache navigateur.
 const ESPACE = "https://app.kd-training.com";
 const CONNEXION = `${ESPACE}/connexion`;
-const KD_RINGS = "https://learn.kd-training.com/kd-rings";
+const KD_RINGS_COMMANDE = "https://learn.kd-training.com/kd-rings/commande";
 const KD_HANDSTAND = "https://learn.kd-training.com/kd-handstand";
 const SITE = "https://kd-training.com";
 
@@ -38,15 +38,15 @@ const nextConfig: NextConfig = {
       // Salle de classe, formations, factures : l'espace élève sur Teachuno
       { source: "/app", destination: `${ESPACE}/app`, permanent: false },
       { source: "/app/:path*", destination: `${ESPACE}/app`, permanent: false },
-      // Pages de vente et paiement
-      { source: "/kd-rings", destination: KD_RINGS, permanent: false },
+      // Pages de vente et paiement : la page /kd-rings de MYUI reste en ligne le temps que sa page Teachuno soit publiée,
+      // mais tout achat (/checkout/<id>) se fait sur Teachuno.
       { source: "/kd-handstand", destination: KD_HANDSTAND, permanent: false },
-      { source: "/checkout/:id*", destination: KD_RINGS, permanent: false },
+      { source: "/checkout/:id*", destination: KD_RINGS_COMMANDE, permanent: false },
       // Pages publiques
       { source: "/mentions-legales", destination: `${SITE}/mentions-legales/`, permanent: false },
       { source: "/", destination: SITE, permanent: false },
-      // Tout le reste (hors /api et fichiers de Next) : le site de KD Training
-      { source: "/:path((?!api/|_next/).+)", destination: SITE, permanent: false },
+      // Tout le reste (hors /api, fichiers de Next, fichiers statiques et page /kd-rings) : le site de KD Training
+      { source: "/:path((?!api/|_next/|kd-rings$|.*\\.[a-zA-Z0-9]+$).+)", destination: SITE, permanent: false },
     ];
   },
 };

@@ -1,10 +1,11 @@
 import type { NextConfig } from "next";
 
 // Bascule de KD Training vers Teachuno (déc. 2026) : toutes les pages de MYUI renvoient vers leur équivalent.
-// Les ventes et les connexions se font désormais sur Teachuno ; seule la page /kd-rings reste servie par MYUI, ses achats partent sur Teachuno.
+// Les ventes, les pages de vente et les connexions se font désormais sur Teachuno (page KD Rings publiée le 16 déc. 2026).
 // Redirections temporaires (307) pendant la bascule : un retour arrière reste possible sans cache navigateur.
 const ESPACE = "https://app.kd-training.com";
 const CONNEXION = `${ESPACE}/connexion`;
+const KD_RINGS = "https://learn.kd-training.com/kd-rings";
 const KD_RINGS_COMMANDE = "https://learn.kd-training.com/kd-rings/commande";
 const KD_HANDSTAND = "https://learn.kd-training.com/kd-handstand";
 const KD_HANDSTAND_COMMANDE = "https://learn.kd-training.com/kd-handstand/commande";
@@ -42,6 +43,7 @@ const nextConfig: NextConfig = {
       { source: "/app/:path*", destination: `${ESPACE}/app`, permanent: false },
       // Pages de vente et paiement : la page /kd-rings de MYUI reste en ligne le temps que sa page Teachuno soit publiée,
       // mais tout achat (/checkout/<id>) se fait sur Teachuno.
+      { source: "/kd-rings", destination: KD_RINGS, permanent: false },
       { source: "/kd-handstand", destination: KD_HANDSTAND, permanent: false },
       // Identifiants des programmes dans Strapi : KD Handstand et KD Rings ; tout autre achat va à KD Rings (seul programme vendu par MYUI)
       { source: "/checkout/yec6f7nxucoqpx63yopl5ezf", destination: KD_HANDSTAND_COMMANDE, permanent: false },

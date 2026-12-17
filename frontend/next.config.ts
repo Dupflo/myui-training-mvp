@@ -39,8 +39,13 @@ const nextConfig: NextConfig = {
       { source: "/autosignin", destination: CONNEXION, permanent: false },
       { source: "/profile", destination: CONNEXION, permanent: false },
       // Salle de classe, formations, factures : l'espace élève sur Teachuno
-      { source: "/app", destination: `${ESPACE}/app`, permanent: false },
-      { source: "/app/:path*", destination: `${ESPACE}/app`, permanent: false },
+      // Programmes (identifiants Strapi) : la formation correspondante dans la salle de classe Teachuno
+      { source: "/app/trainings/r440p52r8660d5wdc544rov9/:path*", destination: `${ESPACE}/kd-rings`, permanent: false },
+      { source: "/app/trainings/yec6f7nxucoqpx63yopl5ezf/:path*", destination: `${ESPACE}/kd-handstand`, permanent: false },
+      // Profil : la page profil ; factures et tout le reste : « Mes formations » (les factures y sont listées)
+      { source: "/app/information", destination: `${ESPACE}/profil`, permanent: false },
+      { source: "/app", destination: ESPACE, permanent: false },
+      { source: "/app/:path*", destination: ESPACE, permanent: false },
       // Pages de vente et paiement : la page /kd-rings de MYUI reste en ligne le temps que sa page Teachuno soit publiée,
       // mais tout achat (/checkout/<id>) se fait sur Teachuno.
       { source: "/kd-rings", destination: KD_RINGS, permanent: false },
